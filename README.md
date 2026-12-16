@@ -3,6 +3,14 @@
 [![CI/CD Pipeline](https://github.com/davidethc/ClienteServidor/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/davidethc/ClienteServidor/actions/workflows/ci-cd.yml)
 [![Security Scan](https://github.com/davidethc/ClienteServidor/actions/workflows/security.yml/badge.svg)](https://github.com/davidethc/ClienteServidor/actions/workflows/security.yml)
 
+
+## 🐳 Demo en dos nodos (Cliente – Servidor)
+
+```bash
+./simular-dos-nodos.sh up   # NODO 1 cliente (Nginx) + NODO 2 servidor (PHP + PostgreSQL) → http://localhost:8090
+```
+Detalles en [DESPLIEGUE_DOS_NODOS.md](DESPLIEGUE_DOS_NODOS.md).
+
 ## 📋 Descripción
 
 Aplicación web PHP que demuestra la arquitectura **Cliente-Servidor** utilizando el patrón **MVC** (Modelo-Vista-Controlador). El sistema permite gestionar miembros, clases y pagos de un gimnasio.

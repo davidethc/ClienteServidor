@@ -2,6 +2,29 @@
 
 Esta guía explica cómo configurar la aplicación con el **CLIENTE** y el **SERVIDOR** en dos nodos separados, demostrando claramente la arquitectura Cliente-Servidor distribuida.
 
+## 🐳 Simulación de los dos nodos con Docker (recomendado para la demo)
+
+Levanta la arquitectura completa en una sola máquina, con cada nodo en su propio contenedor y su propia IP:
+
+```bash
+./simular-dos-nodos.sh up      # construye y levanta los nodos → http://localhost:8090
+./simular-dos-nodos.sh estado  # nodos, IP, cabeceras de cada nodo y aislamiento de la BD
+./simular-dos-nodos.sh logs    # tráfico en vivo: se ve cómo el CLIENTE reenvía al SERVIDOR
+./simular-dos-nodos.sh down -v # apaga todo y borra los datos
+```
+
+| Contenedor | Rol | IP | Contiene |
+|---|---|---|---|
+| `nodo1-cliente` | NODO 1 – CLIENTE | 192.168.100.10 | Nginx + CSS/JS estáticos. Único puerto publicado (8090). |
+| `nodo2-servidor` | NODO 2 – SERVIDOR | 192.168.100.20 | PHP + Apache: controladores, modelos y vistas. |
+| `nodo2-db` | NODO 2 – Base de datos | red interna | PostgreSQL. Solo lo alcanza el servidor (`red_datos` es `internal`). |
+
+Cómo comprobarlo:
+- En el pie de cada página: *"Respuesta generada por NODO 2 - SERVIDOR (192.168.100.20) · petición recibida desde el NODO 1 - CLIENTE (192.168.100.10)"*.
+- En las herramientas de desarrollador del navegador, cada respuesta trae las cabeceras `X-Nodo-Cliente` y `X-Nodo-Servidor`.
+- Con `logs`, los CSS/JS solo aparecen en `nodo1-cliente`, mientras que las peticiones a `index.php` llegan a `nodo2-servidor` desde la IP del cliente.
+- La prueba de humo también pasa contra los dos nodos: `BASE_URL=http://127.0.0.1:8090 ./scripts/smoke-test.sh`.
+
 ## 📋 Arquitectura Propuesta
 
 ```

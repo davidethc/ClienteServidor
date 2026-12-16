@@ -346,3 +346,12 @@ body {
 .diet-table td { vertical-align: top; min-width: 120px; }
 .diet-table td small { display: block; color: #666; }
 h3 { margin: 1.5rem 0 0.75rem; }
+
+/* Indicador de nodos (simulación de dos nodos con Docker) */
+.node-info {
+    margin-top: 0.5rem;
+    padding: 0.4rem 0.8rem;
+    display: inline-block;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+}
