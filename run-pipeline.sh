@@ -92,7 +92,7 @@ echo ""
 echo -e "${YELLOW}[3/7] Buscando funciones peligrosas...${NC}"
 DANGEROUS_FUNCTIONS=0
 while IFS= read -r file; do
-    if grep -q "eval\|exec\|system\|shell_exec\|passthru" "$file" 2>/dev/null; then
+    if grep -qE "(^|[^A-Za-z_>:])(eval|exec|system|shell_exec|passthru)[[:space:]]*\(" "$file" 2>/dev/null; then
         echo -e "${RED}  ⚠️  Función peligrosa encontrada en: $file${NC}"
         DANGEROUS_FUNCTIONS=$((DANGEROUS_FUNCTIONS + 1))
         WARNINGS=$((WARNINGS + 1))
@@ -194,6 +194,16 @@ if [ "$CONFIG_OK" = true ]; then
     PASSED=$((PASSED + 1))
 else
     WARNINGS=$((WARNINGS + 1))
+fi
+echo ""
+
+# Job 8: Criterios de seguridad DevSecOps (mismo script que el pipeline de GitHub)
+echo -e "${YELLOW}[8/8] Criterios de seguridad SEC-01 a SEC-07...${NC}"
+if $PHP_CMD scripts/security-checks.php; then
+    PASSED=$((PASSED + 1))
+else
+    echo -e "${RED}  ❌ Fallaron criterios de seguridad${NC}"
+    FAILED=$((FAILED + 1))
 fi
 echo ""
 

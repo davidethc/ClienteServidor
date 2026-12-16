@@ -15,6 +15,12 @@
                 <a href="/index.php?controller=member&action=index" class="nav-link">Miembros</a>
                 <a href="/index.php?controller=class&action=index" class="nav-link">Clases</a>
                 <a href="/index.php?controller=payment&action=index" class="nav-link">Pagos</a>
+                <a href="/index.php?controller=service&action=index" class="nav-link">Servicios</a>
+                <a href="/index.php?controller=locker&action=index" class="nav-link">Casilleros</a>
+                <a href="/index.php?controller=routine&action=index" class="nav-link">Rutinas</a>
+                <a href="/index.php?controller=diet&action=index" class="nav-link">Dieta</a>
+                <a href="/index.php?controller=access&action=index" class="nav-link">Accesos</a>
+                <a href="/index.php?controller=product&action=index" class="nav-link">Productos</a>
             </nav>
         </div>
     </header>
@@ -27,9 +33,14 @@
                 $messages = [
                     'created' => 'Registro creado exitosamente',
                     'updated' => 'Registro actualizado exitosamente',
-                    'deleted' => 'Registro eliminado exitosamente'
+                    'deleted' => 'Registro eliminado exitosamente',
+                    'assigned' => 'Casillero asignado exitosamente',
+                    'released' => 'Casillero liberado exitosamente',
+                    'stock_updated' => 'Stock actualizado exitosamente',
+                    'checked_in' => 'Entrada registrada: acceso permitido',
+                    'checked_out' => 'Salida registrada exitosamente'
                 ];
-                echo $messages[$_GET['success']] ?? 'Operación exitosa';
+                echo htmlspecialchars($messages[(string) $_GET['success']] ?? 'Operación exitosa');
                 ?>
             </div>
         <?php endif; ?>
@@ -39,9 +50,15 @@
                 <?php
                 $messages = [
                     'not_found' => 'Registro no encontrado',
-                    'delete_failed' => 'Error al eliminar el registro'
+                    'delete_failed' => 'No se pudo eliminar el registro (puede estar en uso)',
+                    'member_has_locker' => 'El miembro ya tiene un casillero asignado',
+                    'locker_unavailable' => 'El casillero no está disponible',
+                    'invalid_stock' => 'Cantidad de stock inválida',
+                    'insufficient_stock' => 'Stock insuficiente para esa salida',
+                    'access_denied' => 'Acceso DENEGADO: el miembro está inactivo o sin membresía vigente',
+                    'already_inside' => 'El miembro ya se encuentra dentro del gimnasio'
                 ];
-                echo $messages[$_GET['error']] ?? 'Ha ocurrido un error';
+                echo htmlspecialchars($messages[(string) $_GET['error']] ?? 'Ha ocurrido un error');
                 ?>
             </div>
         <?php endif; ?>

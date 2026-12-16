@@ -34,6 +34,10 @@ spl_autoload_register(function ($class) {
     }
 });
 
+// SERVIDOR: Sesión segura y cabeceras de seguridad para toda respuesta al CLIENTE
+Security::startSession();
+Security::sendHeaders();
+
 // SERVIDOR: Obtiene parámetros de la petición HTTP del CLIENTE
 $controllerName = $_GET['controller'] ?? 'member';
 $action = $_GET['action'] ?? 'index';
@@ -42,11 +46,18 @@ $action = $_GET['action'] ?? 'index';
 $controllers = [
     'member' => 'MemberController',
     'class' => 'ClassController',
-    'payment' => 'PaymentController'
+    'payment' => 'PaymentController',
+    'service' => 'ServiceController',
+    'locker' => 'LockerController',
+    'routine' => 'RoutineController',
+    'diet' => 'DietController',
+    'access' => 'AccessController',
+    'product' => 'ProductController'
 ];
 
 // SERVIDOR: Valida que el controlador existe
 if (!isset($controllers[$controllerName])) {
+    http_response_code(404);
     die('Controlador no encontrado');
 }
 
@@ -61,9 +72,11 @@ if (!class_exists($controllerClass)) {
 try {
     $controller = new $controllerClass();
     
-    // SERVIDOR: Valida que el método existe
-    if (!method_exists($controller, $action)) {
-        die('Acción no encontrada: ' . $action);
+    // SERVIDOR: Valida que la acción sea un método público normal del controlador
+    // (evita invocar constructores u otros métodos mágicos desde la URL)
+    if (!preg_match('/^[a-zA-Z]+$/', (string) $action) || !is_callable([$controller, $action])) {
+        http_response_code(404);
+        die('Acción no encontrada');
     }
     
     // SERVIDOR: Ejecuta la acción del controlador
@@ -74,7 +87,9 @@ try {
     $controller->$action();
     
 } catch (Exception $e) {
-    // SERVIDOR: Maneja errores y envía respuesta al CLIENTE
-    die('Error del servidor: ' . $e->getMessage());
+    // SERVIDOR: Registra el detalle en el log y responde sin exponer información interna
+    error_log('Error del servidor: ' . $e->getMessage());
+    http_response_code(500);
+    die('Error del servidor');
 }
 

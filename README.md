@@ -176,6 +176,33 @@ RewriteRule ^(.*)$ index.php [QSA,L]
 - Relación con miembros y tipos de membresía
 - Historial de pagos
 
+### Gestión de Servicios
+- CRUD de servicios del gimnasio (entrenamiento personalizado, masajes, evaluaciones…)
+- Precio, duración en minutos y estado activo/inactivo; nombre único
+
+### Gestión de Casilleros
+- CRUD de casilleros (número único, ubicación, operativo/mantenimiento)
+- **Asignar** un casillero libre a un miembro y **liberarlo**
+- Reglas: un miembro solo puede tener un casillero; no se asigna uno ocupado o en mantenimiento; no se elimina uno ocupado
+
+### Gestión de Rutinas de Ejercicios
+- Rutinas con objetivo y nivel (principiante/intermedio/avanzado), generales o para un miembro
+- Ejercicios por día de la semana con series, repeticiones y descanso
+
+### Gestión de Alimentación – Dieta Semanal
+- Plan por miembro con fecha de inicio y notas
+- Tabla semanal día × comida (desayuno, colación AM, almuerzo, colación PM, cena) con calorías y total diario
+
+### Gestión de Accesos
+- Registro de **entrada y salida** de miembros y listado de quién está dentro
+- El ingreso se **concede solo si** el miembro está activo y tiene una membresía vigente (último pago + duración ≥ hoy); los intentos denegados quedan registrados con su motivo
+
+### Gestión de Productos del Gimnasio
+- CRUD de productos por categoría con precio, stock y stock mínimo
+- Ajuste de stock (ingresos/salidas) que nunca deja el stock en negativo y alerta de “Stock bajo”
+
+> Los módulos nuevos respetan Cliente-Servidor + MVC: `views/<módulo>` (CLIENTE), `controllers/<Módulo>Controller.php` (SERVIDOR) y `models/<Módulo>.php` (acceso a datos). Todo el tráfico pasa por el router `public/index.php`.
+
 ## 🔄 Flujo de Comunicación Cliente-Servidor
 
 ```
@@ -239,6 +266,22 @@ El proyecto incluye un pipeline completo de DevSecOps con GitHub Actions:
 - ✅ **Build automatizado**: Validación y generación de reportes
 - ✅ **Deploy**: Pipeline de despliegue automatizado
 
+Cada incremento pasa por el pipeline. El job **Security Analysis** ejecuta `php scripts/security-checks.php` y es **bloqueante**:
+
+| Criterio | Qué valida |
+|---|---|
+| SEC-01 | Sin `eval`, `exec`, `system`, `shell_exec`, `passthru`… (análisis por tokens, sin falsos positivos) |
+| SEC-02 | Solo sentencias preparadas (sin `->query()` / `->exec()` con SQL crudo) |
+| SEC-03 | Toda salida de las vistas pasa por `htmlspecialchars()` (XSS) |
+| SEC-04 | Todo formulario POST incluye token CSRF |
+| SEC-05 | Las acciones que modifican datos exigen POST + token CSRF |
+| SEC-06 | Sin credenciales fijas (se usan variables de entorno `DB_*`) |
+| SEC-07 | Cabeceras HTTP de seguridad (CSP, X-Frame-Options, nosniff, Referrer-Policy) |
+
+Además, el job **App Smoke Test** levanta la app con PostgreSQL y ejecuta `scripts/smoke-test.sh` (disponibilidad de los 9 módulos, POST sin CSRF → 403, borrado por GET → 405, XSS/SQLi, y un flujo de negocio por módulo).
+
+Para correrlos en local: `php scripts/security-checks.php` y, con la app en marcha, `BASE_URL=http://127.0.0.1:8000 ./scripts/smoke-test.sh`.
+
 Consulta `DEVSECOPS.md` para más detalles sobre el pipeline CI/CD.
 
 ## 🖥️ Despliegue en Dos Nodos
@@ -256,6 +299,10 @@ Consulta `DESPLIEGUE_DOS_NODOS.md` para instrucciones completas de configuració
 - **Validación en Servidor**: Siempre validar datos en el servidor
 - **Sanitización**: Uso de `htmlspecialchars()` para prevenir XSS
 - **Validación de Email**: Verificación de formato y unicidad
+- **CSRF**: token por sesión en todos los formularios; las acciones destructivas solo aceptan POST
+- **Cabeceras HTTP**: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy
+- **Credenciales por entorno**: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (los valores por defecto siguen funcionando en local)
+- **Errores genéricos**: el detalle técnico va al log del servidor, no al navegador
 
 ## 📝 Notas de Desarrollo
 

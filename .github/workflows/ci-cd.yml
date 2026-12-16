@@ -79,33 +79,25 @@ jobs:
           fi
         continue-on-error: true
       
-      - name: Buscar vulnerabilidades conocidas
+      - name: Criterios de seguridad DevSecOps (SEC-01 a SEC-07)
+        # Bloqueante: si un módulo nuevo rompe un criterio, el pipeline falla.
         run: |
-          echo "🔒 Buscando patrones de seguridad comunes..."
-          # Buscar uso de funciones peligrosas
-          if grep -r "eval\|exec\|system\|shell_exec\|passthru" --include="*.php" .; then
-            echo "⚠️ Se encontraron funciones potencialmente peligrosas"
-            exit 1
-          fi
-        continue-on-error: true
-      
-      - name: Verificar uso de prepared statements
-        run: |
-          echo "🔒 Verificando uso de prepared statements..."
-          if grep -r "->query(" --include="*.php" models/ controllers/ | grep -v "prepare"; then
-            echo "⚠️ Se encontraron consultas sin prepared statements"
-            exit 1
-          fi
-        continue-on-error: true
-      
-      - name: Verificar sanitización de salidas
-        run: |
-          echo "🔒 Verificando sanitización de salidas..."
-          if grep -r "echo.*\$" --include="*.php" views/ | grep -v "htmlspecialchars"; then
-            echo "⚠️ Se encontraron salidas sin sanitizar"
-            exit 1
-          fi
-        continue-on-error: true
+          php scripts/security-checks.php | tee security-checks.txt
+          {
+            echo "## 🔒 Criterios de seguridad"
+            echo '```'
+            cat security-checks.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+        shell: bash
+
+      - name: Subir resultado de criterios de seguridad
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-checks
+          path: security-checks.txt
 
   # Job 3: Pruebas de Base de Datos
   database-tests:
@@ -159,8 +151,8 @@ jobs:
       - name: Verificar tablas creadas
         run: |
           TABLES=$(PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -t -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';" | tr -d ' ')
-          if [ "$TABLES" -lt 4 ]; then
-            echo "❌ Error: Se esperaban al menos 4 tablas, se encontraron $TABLES"
+          if [ "$TABLES" -lt 12 ]; then
+            echo "❌ Error: Se esperaban al menos 12 tablas, se encontraron $TABLES"
             exit 1
           fi
           echo "✅ Se encontraron $TABLES tablas"
@@ -171,6 +163,83 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d members"
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d classes"
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d payments"
+
+      - name: Verificar tablas de los módulos nuevos
+        run: |
+          for t in services lockers routines routine_exercises diet_plans diet_meals access_logs products; do
+            EXISTS=$(PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -tAc "SELECT to_regclass('public.$t') IS NOT NULL")
+            if [ "$EXISTS" != "t" ]; then echo "❌ Falta la tabla $t"; exit 1; fi
+            echo "✅ Tabla $t"
+          done
+
+      - name: Verificar que el esquema es re-ejecutable (idempotente)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -v ON_ERROR_STOP=1 -q -f database/schema.sql
+
+  # Job 3b: Prueba de humo y controles de seguridad dinámicos (DAST básico)
+  app-smoke-test:
+    name: App Smoke Test & Dynamic Security
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gimnasio_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      DB_HOST: localhost
+      DB_NAME: gimnasio_db
+      DB_USER: postgres
+      DB_PASS: postgres
+
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Configurar PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: pdo, pdo_pgsql
+
+      - name: Crear esquema y datos de ejemplo
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d gimnasio_db -v ON_ERROR_STOP=1 -q -f database/schema.sql
+
+      - name: Levantar el servidor PHP
+        run: |
+          php -S 127.0.0.1:8000 -t public > php-server.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8000/index.php >/dev/null && break; sleep 1; done
+
+      - name: Ejecutar prueba de humo y controles de seguridad
+        run: |
+          ./scripts/smoke-test.sh | tee smoke-test.txt
+          {
+            echo "## 🧪 Smoke test y seguridad dinámica"
+            echo '```'
+            cat smoke-test.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+        shell: bash
+
+      - name: Subir resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test
+          path: |
+            smoke-test.txt
+            php-server.log
 
   # Job 4: Pruebas Unitarias (si existen)
   unit-tests:
@@ -233,7 +302,7 @@ jobs:
   build:
     name: Build & Final Validation
     runs-on: ubuntu-latest
-    needs: [code-quality, security-scan, database-tests]
+    needs: [code-quality, security-scan, database-tests, app-smoke-test]
     
     steps:
       - name: Checkout código
@@ -287,6 +356,7 @@ jobs:
           echo "✅ Análisis de código completado" >> $GITHUB_STEP_SUMMARY
           echo "✅ Análisis de seguridad completado" >> $GITHUB_STEP_SUMMARY
           echo "✅ Pruebas de base de datos completadas" >> $GITHUB_STEP_SUMMARY
+          echo "✅ Smoke test y seguridad dinámica completados" >> $GITHUB_STEP_SUMMARY
           echo "✅ Build validado" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Commit: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY

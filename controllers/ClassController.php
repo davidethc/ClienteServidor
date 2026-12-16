@@ -6,6 +6,7 @@
  * la comunicación entre la VISTA (cliente) y el MODELO (servidor).
  */
 
+require_once __DIR__ . '/../config/Security.php';
 require_once __DIR__ . '/../models/Class.php';
 
 class ClassController {
@@ -38,6 +39,9 @@ class ClassController {
      * Maneja la petición POST del CLIENTE para crear una nueva clase
      */
     public function store() {
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
         // SERVIDOR: Valida datos recibidos del CLIENTE
         $errors = $this->validate($_POST);
         
@@ -81,6 +85,9 @@ class ClassController {
      * Maneja la petición POST del CLIENTE para actualizar una clase
      */
     public function update() {
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
         $id = $_POST['id'] ?? null;
         
         if (!$id) {
@@ -109,7 +116,10 @@ class ClassController {
      * Maneja la petición GET del CLIENTE para eliminar una clase
      */
     public function delete() {
-        $id = $_GET['id'] ?? null;
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
+        $id = $_POST['id'] ?? null;
         
         if ($id) {
             // SERVIDOR: Elimina de la base de datos
