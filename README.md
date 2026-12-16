@@ -1,7 +1,7 @@
 # Sistema de Gestión de Gimnasio - Arquitectura Cliente-Servidor con MVC
 
-[![CI/CD Pipeline](https://github.com/USERNAME/REPO/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/USERNAME/REPO/actions/workflows/ci-cd.yml)
-[![Security Scan](https://github.com/USERNAME/REPO/actions/workflows/security.yml/badge.svg)](https://github.com/USERNAME/REPO/actions/workflows/security.yml)
+[![CI/CD Pipeline](https://github.com/davidethc/ClienteServidor/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/davidethc/ClienteServidor/actions/workflows/ci-cd.yml)
+[![Security Scan](https://github.com/davidethc/ClienteServidor/actions/workflows/security.yml/badge.svg)](https://github.com/davidethc/ClienteServidor/actions/workflows/security.yml)
 
 ## 📋 Descripción
 
