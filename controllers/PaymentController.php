@@ -6,6 +6,7 @@
  * la comunicación entre la VISTA (cliente) y el MODELO (servidor).
  */
 
+require_once __DIR__ . '/../config/Security.php';
 require_once __DIR__ . '/../models/Payment.php';
 require_once __DIR__ . '/../models/Member.php';
 
@@ -45,6 +46,9 @@ class PaymentController {
      * Maneja la petición POST del CLIENTE para crear un nuevo pago
      */
     public function store() {
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
         // SERVIDOR: Valida datos recibidos del CLIENTE
         $errors = $this->validate($_POST);
         

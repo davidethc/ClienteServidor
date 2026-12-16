@@ -64,3 +64,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+
+// CLIENTE: Confirmación antes de acciones destructivas.
+// Se usa data-confirm en lugar de onclick="" para poder aplicar una
+// Content-Security-Policy sin scripts en línea.
+document.addEventListener('click', function(event) {
+    const target = event.target.closest('[data-confirm]');
+    if (target && !window.confirm(target.getAttribute('data-confirm'))) {
+        event.preventDefault();
+    }
+});

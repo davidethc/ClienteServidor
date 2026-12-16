@@ -11,6 +11,7 @@
  * 3. SERVIDOR genera respuesta → CLIENTE recibe HTML
  */
 
+require_once __DIR__ . '/../config/Security.php';
 require_once __DIR__ . '/../models/Member.php';
 
 class MemberController {
@@ -46,6 +47,9 @@ class MemberController {
      * El SERVIDOR procesa los datos y responde al CLIENTE
      */
     public function store() {
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
         // SERVIDOR: Valida datos recibidos del CLIENTE
         $errors = $this->validate($_POST);
         
@@ -89,6 +93,9 @@ class MemberController {
      * Maneja la petición POST del CLIENTE para actualizar un miembro
      */
     public function update() {
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
         $id = $_POST['id'] ?? null;
         
         if (!$id) {
@@ -117,7 +124,10 @@ class MemberController {
      * Maneja la petición GET del CLIENTE para eliminar un miembro
      */
     public function delete() {
-        $id = $_GET['id'] ?? null;
+        // SERVIDOR: Solo POST con token CSRF (evita CSRF y borrados por enlace)
+        Security::requirePost();
+
+        $id = $_POST['id'] ?? null;
         
         if ($id) {
             // SERVIDOR: Elimina de la base de datos

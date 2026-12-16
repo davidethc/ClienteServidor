@@ -13,11 +13,12 @@ class Database {
     
     // Configuración de conexión - SERVIDOR
     // Nota: En macOS con Homebrew, PostgreSQL usa el usuario actual como superusuario
-    private const DB_HOST = 'localhost';
-    private const DB_NAME = 'gimnasio_db';
-    private const DB_USER = 'xavicrip';  // Usuario actual (cambiar si es necesario)
-    private const DB_PASS = '';           // Sin contraseña para usuario local
-    private const DB_PORT = '5432';
+    // Cada valor puede sobreescribirse con variables de entorno (DB_HOST, DB_NAME,
+    // DB_USER, DB_PASS, DB_PORT) para no dejar credenciales fijas en producción/CI.
+    private const DEFAULT_HOST = 'localhost';
+    private const DEFAULT_NAME = 'gimnasio_db';
+    private const DEFAULT_USER = 'xavicrip';  // Usuario actual (cambiar si es necesario)
+    private const DEFAULT_PORT = '5432';
     
     /**
      * Constructor privado para implementar patrón Singleton
@@ -25,14 +26,22 @@ class Database {
      */
     private function __construct() {
         try {
-            $dsn = "pgsql:host=" . self::DB_HOST . ";port=" . self::DB_PORT . ";dbname=" . self::DB_NAME;
-            $this->connection = new PDO($dsn, self::DB_USER, self::DB_PASS, [
+            $host = getenv('DB_HOST') ?: self::DEFAULT_HOST;
+            $port = getenv('DB_PORT') ?: self::DEFAULT_PORT;
+            $name = getenv('DB_NAME') ?: self::DEFAULT_NAME;
+            $user = getenv('DB_USER') ?: self::DEFAULT_USER;
+            $secret = getenv('DB_PASS') ?: '';
+            $dsn = "pgsql:host=" . $host . ";port=" . $port . ";dbname=" . $name;
+            $this->connection = new PDO($dsn, $user, $secret, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false
             ]);
         } catch (PDOException $e) {
-            die("Error de conexión al servidor de base de datos: " . $e->getMessage());
+            // No se expone el detalle técnico al CLIENTE (evita fuga de información)
+            error_log('Error de conexión a la base de datos: ' . $e->getMessage());
+            http_response_code(500);
+            die('Error de conexión al servidor de base de datos');
         }
     }
     

@@ -333,3 +333,16 @@ body {
     }
 }
 
+
+/* ===== Módulos nuevos ===== */
+.nav { flex-wrap: wrap; }
+.badge-danger { background-color: #f8d7da; color: #721c24; }
+.badge-info { background-color: #d1ecf1; color: #0c5460; }
+.inline-form { display: inline-block; margin: 0; }
+.inline-form select, .input-sm { padding: 4px 6px; font-size: 0.85rem; }
+.input-sm { width: 70px; }
+.muted { color: #999; }
+.table-scroll { overflow-x: auto; }
+.diet-table td { vertical-align: top; min-width: 120px; }
+.diet-table td small { display: block; color: #666; }
+h3 { margin: 1.5rem 0 0.75rem; }

@@ -12,13 +12,14 @@ require_once __DIR__ . '/../layouts/header.php';
 
 <!-- CLIENTE: Formulario que envía datos actualizados al SERVIDOR -->
 <form method="POST" action="/index.php?controller=member&action=update" class="form">
+    <?php echo Security::field(); ?>
     <input type="hidden" name="id" value="<?php echo htmlspecialchars($member['id']); ?>">
     
     <div class="form-group">
         <label for="name">Nombre *</label>
         <input type="text" id="name" name="name" required 
                value="<?php echo htmlspecialchars($member['name']); ?>"
-               class="<?php echo isset($errors['name']) ? 'error' : ''; ?>">
+               class="<?php if (isset($errors['name'])): ?>error<?php else: ?><?php endif; ?>">
         <?php if (isset($errors['name'])): ?>
             <span class="error-message"><?php echo htmlspecialchars($errors['name']); ?></span>
         <?php endif; ?>
@@ -28,7 +29,7 @@ require_once __DIR__ . '/../layouts/header.php';
         <label for="email">Email *</label>
         <input type="email" id="email" name="email" required 
                value="<?php echo htmlspecialchars($member['email']); ?>"
-               class="<?php echo isset($errors['email']) ? 'error' : ''; ?>">
+               class="<?php if (isset($errors['email'])): ?>error<?php else: ?><?php endif; ?>">
         <?php if (isset($errors['email'])): ?>
             <span class="error-message"><?php echo htmlspecialchars($errors['email']); ?></span>
         <?php endif; ?>
@@ -44,7 +45,7 @@ require_once __DIR__ . '/../layouts/header.php';
         <label for="registration_date">Fecha de Inscripción *</label>
         <input type="date" id="registration_date" name="registration_date" required 
                value="<?php echo htmlspecialchars($member['registration_date']); ?>"
-               class="<?php echo isset($errors['registration_date']) ? 'error' : ''; ?>">
+               class="<?php if (isset($errors['registration_date'])): ?>error<?php else: ?><?php endif; ?>">
         <?php if (isset($errors['registration_date'])): ?>
             <span class="error-message"><?php echo htmlspecialchars($errors['registration_date']); ?></span>
         <?php endif; ?>
@@ -53,9 +54,9 @@ require_once __DIR__ . '/../layouts/header.php';
     <div class="form-group">
         <label for="status">Estado *</label>
         <select id="status" name="status" required>
-            <option value="active" <?php echo $member['status'] === 'active' ? 'selected' : ''; ?>>Activo</option>
-            <option value="inactive" <?php echo $member['status'] === 'inactive' ? 'selected' : ''; ?>>Inactivo</option>
-            <option value="suspended" <?php echo $member['status'] === 'suspended' ? 'selected' : ''; ?>>Suspendido</option>
+            <option value="active" <?php if ($member['status'] === 'active'): ?>selected<?php else: ?><?php endif; ?>>Activo</option>
+            <option value="inactive" <?php if ($member['status'] === 'inactive'): ?>selected<?php else: ?><?php endif; ?>>Inactivo</option>
+            <option value="suspended" <?php if ($member['status'] === 'suspended'): ?>selected<?php else: ?><?php endif; ?>>Suspendido</option>
         </select>
     </div>
     
