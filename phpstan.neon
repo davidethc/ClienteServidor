@@ -6,8 +6,5 @@ parameters:
         - controllers
     excludePaths:
         - */vendor/*
-    ignoreErrors:
-        - identifier: missingType.iterableValue
-        - identifier: missingType.generics
 
  
